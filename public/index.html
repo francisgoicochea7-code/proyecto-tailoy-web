@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tai Loy · Gestión de Inventario y Compras (MySQL)</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">TL</div>
+        <div>
+          <div class="brand-title">Tai Loy ERP</div>
+          <div class="brand-sub">proyecto_tailoy</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="nav-list">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-dot"></span> Dashboard BI
+        </button>
+        <button class="nav-item" data-view="inventario">
+          <span class="nav-dot"></span> Inventario y Stock
+        </button>
+        <button class="nav-item" data-view="ordenes">
+          <span class="nav-dot"></span> Órdenes de Compra
+        </button>
+        <button class="nav-item" data-view="recepciones">
+          <span class="nav-dot"></span> Recepciones
+        </button>
+        <button class="nav-item" data-view="salidas">
+          <span class="nav-dot"></span> Salidas de Almacén
+        </button>
+        <button class="nav-item" data-view="kardex">
+          <span class="nav-dot"></span> Kardex / Movimientos
+        </button>
+        <button class="nav-item" data-view="catalogo">
+          <span class="nav-dot"></span> Catálogo y Proveedores
+        </button>
+        <button class="nav-item" data-view="usuarios">
+          <span class="nav-dot"></span> Usuarios y Tiendas
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="db-pill" id="db-status-pill">
+          <span class="status-led"></span>
+          <span id="db-status-text">Conectando a MySQL...</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Dashboard BI</h1>
+          <p id="page-subtitle">Indicadores en tiempo real de proyecto_tailoy</p>
+        </div>
+
+        <div class="topbar-actions">
+          <label class="operator-box">
+            <span>Operador activo:</span>
+            <select id="active-user-select"></select>
+          </label>
+          <button class="btn btn-secondary" id="btn-auth-modal">Cuenta Web</button>
+          <button class="btn btn-primary" id="btn-refresh">Actualizar</button>
+        </div>
+      </header>
+
+      <main class="content" id="view-container">
+        <div class="loading-box">Cargando datos desde MySQL...</div>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="modal-backdrop">
+    <div class="modal" id="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-title">Detalle</h3>
+        <button class="btn-icon" id="modal-close" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
