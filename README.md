@@ -42,3 +42,8 @@ Aplicación web en **Node.js + Express + MySQL** conectada en tiempo real a la b
 - **Recepciones y Salidas**: ingresos (`sp_recibir`) y salidas (`sp_salida`) integrados con triggers de stock y kardex.
 - **Catálogo, Proveedores y Maestros**: productos, proveedores, costos referenciales, categorías, marcas y unidades.
 - **Usuarios y Tiendas**: gestión de usuarios, roles, cuentas web (`web_cuenta`), tiendas y almacenes.
+
+## Base de datos (`database/`)
+
+- `database/schema_proyecto_tailoy.sql`: estructura completa de `proyecto_tailoy` (tablas, vistas, triggers y procedimientos almacenados, incluyendo `sp_reporte_trimestral_abastecimiento`).
+- `database/consultas_75_100_corregidas.sql`: consultas 75 a 100 adaptadas a los nombres exactos de columnas de `proyecto_tailoy`.
