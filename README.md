@@ -45,5 +45,6 @@ Aplicación web en **Node.js + Express + MySQL** conectada en tiempo real a la b
 
 ## Base de datos (`database/`)
 
-- `database/schema_proyecto_tailoy.sql`: estructura completa de `proyecto_tailoy` (tablas, vistas, triggers y procedimientos almacenados, incluyendo `sp_reporte_trimestral_abastecimiento`).
+- `database/schema_proyecto_tailoy.sql`: estructura completa de `proyecto_tailoy` (tablas, tablas de auditoría/alerta, vistas, 19 triggers y 22 procedimientos almacenados, incluyendo `sp_reporte_trimestral_abastecimiento`).
+- `database/triggers_y_joins_36_65.sql`: triggers (preguntas 36 a 50, incluyendo `tr_auditoria_costos_au` y `tr_detalle_orden_insertar` actualizado) y consultas `INNER JOIN` (preguntas 51 a 65).
 - `database/consultas_75_100_corregidas.sql`: consultas 75 a 100 adaptadas a los nombres exactos de columnas de `proyecto_tailoy`.

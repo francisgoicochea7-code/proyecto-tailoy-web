@@ -24,6 +24,25 @@ CREATE DATABASE /*!32312 IF NOT EXISTS*/ `proyecto_tailoy` /*!40100 DEFAULT CHAR
 USE `proyecto_tailoy`;
 
 --
+-- Table structure for table `alerta_inventario`
+--
+
+DROP TABLE IF EXISTS `alerta_inventario`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `alerta_inventario` (
+  `alerta_id` int NOT NULL AUTO_INCREMENT,
+  `almacen_id` int NOT NULL,
+  `producto_id` int NOT NULL,
+  `stock_anterior` decimal(12,2) NOT NULL,
+  `stock_actual` decimal(12,2) NOT NULL,
+  `stock_minimo` decimal(12,2) NOT NULL,
+  `fecha_alerta` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`alerta_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `almacen`
 --
 
@@ -41,6 +60,43 @@ CREATE TABLE `almacen` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `auditoria_costos`
+--
+
+DROP TABLE IF EXISTS `auditoria_costos`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `auditoria_costos` (
+  `auditoria_id` int NOT NULL AUTO_INCREMENT,
+  `producto_id` int NOT NULL,
+  `proveedor_id` int NOT NULL,
+  `costo_anterior` decimal(12,2) NOT NULL,
+  `costo_nuevo` decimal(12,2) NOT NULL,
+  `fecha_modificacion` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `usuario_bd` varchar(100) NOT NULL,
+  PRIMARY KEY (`auditoria_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `auditoria_orden`
+--
+
+DROP TABLE IF EXISTS `auditoria_orden`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `auditoria_orden` (
+  `auditoria_id` int NOT NULL AUTO_INCREMENT,
+  `orden_id` int NOT NULL,
+  `estado_anterior` varchar(15) NOT NULL,
+  `estado_nuevo` varchar(15) NOT NULL,
+  `fecha_modificacion` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `usuario_bd` varchar(100) NOT NULL,
+  PRIMARY KEY (`auditoria_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `categoria`
 --
 
@@ -54,6 +110,23 @@ CREATE TABLE `categoria` (
   UNIQUE KEY `nombre` (`nombre`)
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = cp850 */ ;
+/*!50003 SET character_set_results = cp850 */ ;
+/*!50003 SET collation_connection  = cp850_general_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `tr_categoria_bi` BEFORE INSERT ON `categoria` FOR EACH ROW BEGIN
+  SET NEW.nombre = UPPER(TRIM(NEW.nombre));
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
 
 --
 -- Table structure for table `detalle_orden`
@@ -80,16 +153,36 @@ CREATE TABLE `detalle_orden` (
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
 /*!50003 SET @saved_cs_results     = @@character_set_results */ ;
 /*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8mb4 */ ;
-/*!50003 SET character_set_results = utf8mb4 */ ;
-/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET character_set_client  = cp850 */ ;
+/*!50003 SET character_set_results = cp850 */ ;
+/*!50003 SET collation_connection  = cp850_general_ci */ ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
 /*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `tr_detalle_orden_insertar` BEFORE INSERT ON `detalle_orden` FOR EACH ROW BEGIN
- DECLARE ve VARCHAR(15);
- SELECT estado INTO ve FROM orden_compra WHERE orden_id=NEW.orden_id FOR UPDATE;
- IF ve<>'BORRADOR' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Solo se agregan lineas a borradores'; END IF;
+  DECLARE ve VARCHAR(15);
+  DECLARE v_prov INT;
+  DECLARE v_activo TINYINT(1);
+
+  SELECT estado, proveedor_id INTO ve, v_prov
+  FROM orden_compra
+  WHERE orden_id = NEW.orden_id FOR UPDATE;
+
+  IF ve <> 'BORRADOR' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Solo se agregan lineas a borradores';
+  END IF;
+
+  SELECT activo INTO v_activo FROM producto WHERE producto_id = NEW.producto_id;
+  IF v_activo IS NULL OR v_activo = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No se puede registrar un producto inactivo o inexistente';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM producto_proveedor
+    WHERE producto_id = NEW.producto_id AND proveedor_id = v_prov
+  ) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El producto no es ofrecido por el proveedor de la orden';
+  END IF;
 END */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -302,6 +395,48 @@ CREATE TABLE `inventario` (
   CONSTRAINT `inventario_chk_3` CHECK ((`stock_objetivo` >= `stock_minimo`))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = cp850 */ ;
+/*!50003 SET character_set_results = cp850 */ ;
+/*!50003 SET collation_connection  = cp850_general_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `tr_inventario_bu` BEFORE UPDATE ON `inventario` FOR EACH ROW BEGIN
+  IF NEW.stock_objetivo < NEW.stock_minimo THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El stock objetivo no puede ser inferior al stock minimo';
+  END IF;
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = cp850 */ ;
+/*!50003 SET character_set_results = cp850 */ ;
+/*!50003 SET collation_connection  = cp850_general_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `tr_alerta_inventario_au` AFTER UPDATE ON `inventario` FOR EACH ROW BEGIN
+  IF OLD.stock > OLD.stock_minimo AND NEW.stock <= NEW.stock_minimo THEN
+    INSERT INTO alerta_inventario (
+      almacen_id, producto_id, stock_anterior, stock_actual, stock_minimo, fecha_alerta
+    ) VALUES (
+      NEW.almacen_id, NEW.producto_id, OLD.stock, NEW.stock, NEW.stock_minimo, NOW()
+    );
+  END IF;
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
 
 --
 -- Table structure for table `marca`
@@ -380,6 +515,29 @@ CREATE TABLE `orden_compra` (
   CONSTRAINT `orden_compra_chk_1` CHECK ((`estado` in (_utf8mb4'BORRADOR',_utf8mb4'EMITIDA',_utf8mb4'PARCIAL',_utf8mb4'RECIBIDA')))
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = cp850 */ ;
+/*!50003 SET character_set_results = cp850 */ ;
+/*!50003 SET collation_connection  = cp850_general_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `tr_auditoria_orden_au` AFTER UPDATE ON `orden_compra` FOR EACH ROW BEGIN
+  IF OLD.estado <> NEW.estado THEN
+    INSERT INTO auditoria_orden (
+      orden_id, estado_anterior, estado_nuevo, fecha_modificacion, usuario_bd
+    ) VALUES (
+      NEW.orden_id, OLD.estado, NEW.estado, NOW(), CURRENT_USER()
+    );
+  END IF;
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
 
 --
 -- Table structure for table `producto`
@@ -406,6 +564,24 @@ CREATE TABLE `producto` (
   CONSTRAINT `producto_ibfk_3` FOREIGN KEY (`unidad_id`) REFERENCES `unidad` (`unidad_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = cp850 */ ;
+/*!50003 SET character_set_results = cp850 */ ;
+/*!50003 SET collation_connection  = cp850_general_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `tr_producto_bi` BEFORE INSERT ON `producto` FOR EACH ROW BEGIN
+  SET NEW.codigo = UPPER(TRIM(NEW.codigo));
+  SET NEW.nombre = TRIM(NEW.nombre);
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
 
 --
 -- Table structure for table `producto_proveedor`
@@ -425,6 +601,48 @@ CREATE TABLE `producto_proveedor` (
   CONSTRAINT `producto_proveedor_chk_1` CHECK ((`costo_referencial` >= 0))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = cp850 */ ;
+/*!50003 SET character_set_results = cp850 */ ;
+/*!50003 SET collation_connection  = cp850_general_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `tr_producto_proveedor_bu` BEFORE UPDATE ON `producto_proveedor` FOR EACH ROW BEGIN
+  IF NEW.costo_referencial < 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El costo referencial no puede ser negativo';
+  END IF;
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = cp850 */ ;
+/*!50003 SET character_set_results = cp850 */ ;
+/*!50003 SET collation_connection  = cp850_general_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `tr_auditoria_costos_au` AFTER UPDATE ON `producto_proveedor` FOR EACH ROW BEGIN
+  IF OLD.costo_referencial <> NEW.costo_referencial THEN
+    INSERT INTO auditoria_costos (
+      producto_id, proveedor_id, costo_anterior, costo_nuevo, fecha_modificacion, usuario_bd
+    ) VALUES (
+      NEW.producto_id, NEW.proveedor_id, OLD.costo_referencial, NEW.costo_referencial, NOW(), CURRENT_USER()
+    );
+  END IF;
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
 
 --
 -- Table structure for table `proveedor`
@@ -443,6 +661,28 @@ CREATE TABLE `proveedor` (
   UNIQUE KEY `documento` (`documento`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = cp850 */ ;
+/*!50003 SET character_set_results = cp850 */ ;
+/*!50003 SET collation_connection  = cp850_general_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `tr_proveedor_bi` BEFORE INSERT ON `proveedor` FOR EACH ROW BEGIN
+  IF NEW.documento IS NULL OR TRIM(NEW.documento) = '' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El documento del proveedor no puede estar vacio';
+  END IF;
+  IF NEW.nombre IS NULL OR TRIM(NEW.nombre) = '' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre del proveedor no puede estar vacio';
+  END IF;
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
 
 --
 -- Table structure for table `recepcion`
@@ -537,6 +777,23 @@ CREATE TABLE `unidad` (
   UNIQUE KEY `abreviatura` (`abreviatura`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = cp850 */ ;
+/*!50003 SET character_set_results = cp850 */ ;
+/*!50003 SET collation_connection  = cp850_general_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `tr_unidad_bi` BEFORE INSERT ON `unidad` FOR EACH ROW BEGIN
+  SET NEW.abreviatura = UPPER(TRIM(NEW.abreviatura));
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
 
 --
 -- Table structure for table `usuario`
@@ -557,6 +814,24 @@ CREATE TABLE `usuario` (
   CONSTRAINT `usuario_ibfk_1` FOREIGN KEY (`rol_id`) REFERENCES `rol` (`rol_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = cp850 */ ;
+/*!50003 SET character_set_results = cp850 */ ;
+/*!50003 SET collation_connection  = cp850_general_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `tr_usuario_bi` BEFORE INSERT ON `usuario` FOR EACH ROW BEGIN
+  SET NEW.nombre = TRIM(NEW.nombre);
+  SET NEW.correo = LOWER(TRIM(NEW.correo));
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
 
 --
 -- Temporary view structure for view `vw_bi_abc`
@@ -1940,4 +2215,4 @@ USE `proyecto_tailoy`;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-05 18:23:22
+-- Dump completed on 2026-12-05 19:35:58
